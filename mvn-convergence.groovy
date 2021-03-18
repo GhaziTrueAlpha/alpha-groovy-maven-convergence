@@ -57,6 +57,49 @@ List<Entry> parseTree(File file) {
     return entries
 }
 
+Map buildReport(List<Entry> entries) {
+    def byKey = new LinkedHashMap<String, List<Entry>>()
+    entries.each { Entry e ->
+        if (e.depth == 0) return
+        def list = byKey[e.key()]
+        if (list == null) {
+            list = []
+            byKey[e.key()] = list
+        }
+        list << e
+    }
+    def conflicts = []
+    byKey.each { String key, List<Entry> list ->
+        def versions = list.collect { it.version }.unique()
+        if (versions.size() > 1) {
+            Entry winner = list.first()
+            def seen = list.collect { Entry e -> [version: e.version, depth: e.depth, scope: e.scope] }
+            conflicts << [key: key, group: winner.group, artifact: winner.artifact, winner: winner.version, winnerDepth: winner.depth, versions: versions, seen: seen]
+        }
+    }
+    return [entries: entries, byKey: byKey, conflicts: conflicts]
+}
+
+String renderText(Map report, String source) {
+    def sb = new StringBuilder()
+    int depCount = report.entries.count { it.depth > 0 }
+    sb << 'tree: ' << source << '\n'
+    sb << 'dependencies: ' << depCount << '  artifacts: ' << report.byKey.size() << '  conflicts: ' << report.conflicts.size() << '\n'
+    if (report.conflicts.isEmpty()) {
+        sb << 'no version conflicts detected\n'
+        return sb.toString()
+    }
+    report.conflicts.each { c ->
+        sb << '\n' << c.key << ' -> first seen ' << c.winner << '\n'
+        c.seen.each { row ->
+            sb << '  ' << row.version << ' depth=' << row.depth
+            if (row.scope) sb << ' scope=' << row.scope
+            sb << '\n'
+        }
+    }
+    return sb.toString()
+}
+
 int run(String[] argv) {
     if (argv.length != 1 || argv[0] == '-h' || argv[0] == '--help') {
         usage(argv.length == 1 ? System.out : System.err)
@@ -68,10 +111,8 @@ int run(String[] argv) {
         return 2
     }
     def entries = parseTree(file)
-    println 'lines parsed: ' + entries.size()
-    def seen = new LinkedHashSet<String>()
-    entries.each { seen << it.key() + ':' + it.version }
-    println 'coordinates: ' + seen.size()
+    def report = buildReport(entries)
+    print renderText(report, argv[0])
     return 0
 }
 
