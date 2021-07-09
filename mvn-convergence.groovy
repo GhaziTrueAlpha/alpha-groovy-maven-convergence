@@ -72,11 +72,13 @@ Map buildReport(List<Entry> entries) {
     byKey.each { String key, List<Entry> list ->
         def versions = list.collect { it.version }.unique()
         if (versions.size() > 1) {
-            Entry winner = list.first()
-            def seen = list.collect { Entry e -> [version: e.version, depth: e.depth, scope: e.scope] }
+            def sorted = list.sort(false) { a, b -> (a.depth <=> b.depth) ?: (a.order <=> b.order) }
+            Entry winner = sorted.first()
+            def seen = sorted.collect { Entry e -> [version: e.version, depth: e.depth, scope: e.scope] }
             conflicts << [key: key, group: winner.group, artifact: winner.artifact, winner: winner.version, winnerDepth: winner.depth, versions: versions, seen: seen]
         }
     }
+    conflicts.sort { a, b -> (a.group <=> b.group) ?: (a.artifact <=> b.artifact) }
     return [entries: entries, byKey: byKey, conflicts: conflicts]
 }
 
@@ -90,9 +92,10 @@ String renderText(Map report, String source) {
         return sb.toString()
     }
     report.conflicts.each { c ->
-        sb << '\n' << c.key << ' -> first seen ' << c.winner << '\n'
-        c.seen.each { row ->
-            sb << '  ' << row.version << ' depth=' << row.depth
+        sb << '\n' << c.key << ' -> pin ' << c.winner << '\n'
+        c.seen.eachWithIndex { row, int idx ->
+            sb << (idx == 0 ? '  winner ' : '  other  ')
+            sb << row.version << ' depth=' << row.depth
             if (row.scope) sb << ' scope=' << row.scope
             sb << '\n'
         }
