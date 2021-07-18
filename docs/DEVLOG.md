@@ -3,3 +3,6 @@
 ## v0.3.0 — 2021-03-22
 - refine Apply nearest-wins ordering with first-declaration tie-break and sorted conflicts implementation...
 
+## v0.5.0 — 2021-07-18
+- record Add --emit-pom dependencyManagement XML snippet output with escaping implementation notes in DEVLOG
+
