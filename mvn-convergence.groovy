@@ -12,8 +12,9 @@ class Entry {
 }
 
 void usage(PrintStream out) {
-    out.println 'mvn-convergence - inspect mvn dependency:tree text output for version conflicts'
-    out.println 'usage: groovy mvn-convergence.groovy <tree-file>'
+    out.println 'mvn-convergence - pin conflicting versions from mvn dependency:tree text output'
+    out.println 'usage: groovy mvn-convergence.groovy [--emit-pom] <tree-file>'
+    out.println '  --emit-pom  print a dependencyManagement XML snippet pinning nearest-wins versions'
 }
 
 List<String> parseCoords(String raw) {
@@ -103,19 +104,49 @@ String renderText(Map report, String source) {
     return sb.toString()
 }
 
-int run(String[] argv) {
-    if (argv.length != 1 || argv[0] == '-h' || argv[0] == '--help') {
-        usage(argv.length == 1 ? System.out : System.err)
-        return argv.length == 1 ? 0 : 2
+String escapeXml(String s) {
+    return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+}
+
+String renderPomSnippet(Map report) {
+    def sb = new StringBuilder()
+    sb << '  <dependencyManagement>\n    <dependencies>\n'
+    report.conflicts.each { c ->
+        sb << '      <dependency>\n'
+        sb << '        <groupId>' << escapeXml((String) c.group) << '</groupId>\n'
+        sb << '        <artifactId>' << escapeXml((String) c.artifact) << '</artifactId>\n'
+        sb << '        <version>' << escapeXml((String) c.winner) << '</version>\n'
+        sb << '      </dependency>\n'
     }
-    File file = new File(argv[0])
+    sb << '    </dependencies>\n  </dependencyManagement>\n'
+    return sb.toString()
+}
+
+int run(String[] argv) {
+    boolean emitPom = false
+    def files = []
+    for (int i = 0; i < argv.length; i++) {
+        String a = argv[i]
+        if (a == '--emit-pom') emitPom = true
+        else if (a == '-h' || a == '--help') { usage(System.out); return 0 }
+        else files << a
+    }
+    if (files.size() != 1) {
+        usage(System.err)
+        return 2
+    }
+    File file = new File(files[0])
     if (!file.isFile()) {
-        System.err.println 'tree file not found: ' + argv[0]
+        System.err.println 'tree file not found: ' + files[0]
         return 2
     }
     def entries = parseTree(file)
     def report = buildReport(entries)
-    print renderText(report, argv[0])
+    if (emitPom) {
+        print renderPomSnippet(report)
+    } else {
+        print renderText(report, files[0])
+    }
     return 0
 }
 
