@@ -6,3 +6,6 @@
 ## v0.5.0 — 2021-07-18
 - record Add --emit-pom dependencyManagement XML snippet output with escaping implementation notes in DEVLOG
 
+## v0.7.0 — 2022-01-12
+- summarize Add --strict CI gate, option validation, and exit code handling implementation notes in DEVLOG
+
