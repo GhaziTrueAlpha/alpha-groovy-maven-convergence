@@ -13,8 +13,10 @@ class Entry {
 
 void usage(PrintStream out) {
     out.println 'mvn-convergence - pin conflicting versions from mvn dependency:tree text output'
-    out.println 'usage: groovy mvn-convergence.groovy [--emit-pom] <tree-file>'
+    out.println 'usage: groovy mvn-convergence.groovy [--emit-pom] [--strict] <tree-file>'
     out.println '  --emit-pom  print a dependencyManagement XML snippet pinning nearest-wins versions'
+    out.println '  --strict    exit 1 when version conflicts are found'
+    out.println 'exit codes: 0 ok, 1 conflicts with --strict, 2 usage or input error'
 }
 
 List<String> parseCoords(String raw) {
@@ -124,12 +126,19 @@ String renderPomSnippet(Map report) {
 
 int run(String[] argv) {
     boolean emitPom = false
+    boolean strict = false
     def files = []
     for (int i = 0; i < argv.length; i++) {
         String a = argv[i]
         if (a == '--emit-pom') emitPom = true
+        else if (a == '--strict') strict = true
         else if (a == '-h' || a == '--help') { usage(System.out); return 0 }
-        else files << a
+        else if (a.startsWith('--')) {
+            System.err.println 'unknown option: ' + a
+            return 2
+        } else {
+            files << a
+        }
     }
     if (files.size() != 1) {
         usage(System.err)
@@ -147,6 +156,7 @@ int run(String[] argv) {
     } else {
         print renderText(report, files[0])
     }
+    if (strict && !report.conflicts.isEmpty()) return 1
     return 0
 }
 
