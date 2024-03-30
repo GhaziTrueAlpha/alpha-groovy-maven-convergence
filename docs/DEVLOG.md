@@ -9,3 +9,6 @@
 ## v0.7.0 — 2022-01-12
 - summarize Add --strict CI gate, option validation, and exit code handling implementation notes in DEVLOG
 
+## v0.10.0 — 2024-03-30
+- review Add baseline convergence regression script for text, pom, and exit codes implementation notes in DEVLOG
+

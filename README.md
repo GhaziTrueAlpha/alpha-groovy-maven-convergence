@@ -4,15 +4,15 @@
 
 **Stack:** Groovy
 
-**Status:** v0.7.0 development checkpoint (2022-01-12)
+**Status:** v0.10.0 development checkpoint (2024-03-30)
 
 ## Recent checkpoints
-- v0.2.0 (2021-03-18): Group dependencies by artifact and report multi-version conflicts
-- v0.3.0 (2021-03-22): refine Apply nearest-wins ordering with first-declaration tie-break and sorted conflicts implementation...
-- v0.4.0 (2021-07-09): Apply nearest-wins ordering with first-declaration tie-break and sorted conflicts
 - v0.5.0 (2021-07-18): record Add --emit-pom dependencyManagement XML snippet output with escaping implementation notes in DEVLOG
 - v0.6.0 (2022-01-03): Add --emit-pom dependencyManagement XML snippet output with escaping
 - v0.7.0 (2022-01-12): summarize Add --strict CI gate, option validation, and exit code handling implementation notes in DEVLOG
+- v0.8.0 (2022-11-23): Add --strict CI gate, option validation, and exit code handling
+- v0.9.0 (2024-03-27): Add realistic conflicting and clean dependency tree fixtures
+- v0.10.0 (2024-03-30): review Add baseline convergence regression script for text, pom, and exit codes implementation notes in DEVLOG
 
 ## Next milestone
-- v0.8.0: Add --strict CI gate, option validation, and exit code handling
+- v0.11.0: Add baseline convergence regression script for text, pom, and exit codes
