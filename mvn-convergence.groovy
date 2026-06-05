@@ -13,8 +13,9 @@ class Entry {
 
 void usage(PrintStream out) {
     out.println 'mvn-convergence - pin conflicting versions from mvn dependency:tree text output'
-    out.println 'usage: groovy mvn-convergence.groovy [--emit-pom] [--strict] <tree-file>'
+    out.println 'usage: groovy mvn-convergence.groovy [--emit-pom | --json] [--strict] <tree-file>'
     out.println '  --emit-pom  print a dependencyManagement XML snippet pinning nearest-wins versions'
+    out.println '  --json      print the report as JSON'
     out.println '  --strict    exit 1 when version conflicts are found'
     out.println 'exit codes: 0 ok, 1 conflicts with --strict, 2 usage or input error'
 }
@@ -124,13 +125,65 @@ String renderPomSnippet(Map report) {
     return sb.toString()
 }
 
+String jsonEscape(String s) {
+    def sb = new StringBuilder()
+    for (int i = 0; i < s.length(); i++) {
+        char c = s.charAt(i)
+        int code = (int) c
+        if (code == 34) sb << ((char) 92) << '"'
+        else if (code == 92) sb << ((char) 92) << ((char) 92)
+        else if (code == 10) sb << ((char) 92) << 'n'
+        else if (code == 13) sb << ((char) 92) << 'r'
+        else if (code == 9) sb << ((char) 92) << 't'
+        else if (code < 32) sb << ((char) 92) << 'u' << String.format('%04x', code)
+        else sb << c
+    }
+    return sb.toString()
+}
+
+String q(String s) {
+    return '"' + jsonEscape(s) + '"'
+}
+
+String renderJson(Map report, String source) {
+    def sb = new StringBuilder()
+    sb << '{'
+    sb << q('source') << ':' << q(source) << ','
+    sb << q('dependencies') << ':' << report.entries.count { it.depth > 0 } << ','
+    sb << q('artifacts') << ':' << report.byKey.size() << ','
+    sb << q('conflicts') << ':['
+    report.conflicts.eachWithIndex { c, int idx ->
+        if (idx > 0) sb << ','
+        sb << '{'
+        sb << q('group') << ':' << q((String) c.group) << ','
+        sb << q('artifact') << ':' << q((String) c.artifact) << ','
+        sb << q('winner') << ':' << q((String) c.winner) << ','
+        sb << q('seen') << ':['
+        c.seen.eachWithIndex { row, int ridx ->
+            if (ridx > 0) sb << ','
+            sb << '{'
+            sb << q('version') << ':' << q((String) row.version) << ','
+            sb << q('depth') << ':' << row.depth << ','
+            sb << q('scope') << ':' << q((String) row.scope)
+            sb << '}'
+        }
+        sb << ']'
+        sb << '}'
+    }
+    sb << ']'
+    sb << '}'
+    return sb.toString()
+}
+
 int run(String[] argv) {
     boolean emitPom = false
+    boolean json = false
     boolean strict = false
     def files = []
     for (int i = 0; i < argv.length; i++) {
         String a = argv[i]
         if (a == '--emit-pom') emitPom = true
+        else if (a == '--json') json = true
         else if (a == '--strict') strict = true
         else if (a == '-h' || a == '--help') { usage(System.out); return 0 }
         else if (a.startsWith('--')) {
@@ -144,6 +197,10 @@ int run(String[] argv) {
         usage(System.err)
         return 2
     }
+    if (emitPom && json) {
+        System.err.println '--emit-pom and --json cannot be combined'
+        return 2
+    }
     File file = new File(files[0])
     if (!file.isFile()) {
         System.err.println 'tree file not found: ' + files[0]
@@ -153,6 +210,8 @@ int run(String[] argv) {
     def report = buildReport(entries)
     if (emitPom) {
         print renderPomSnippet(report)
+    } else if (json) {
+        println renderJson(report, files[0])
     } else {
         print renderText(report, files[0])
     }
