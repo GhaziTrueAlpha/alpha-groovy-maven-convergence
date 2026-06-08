@@ -12,3 +12,6 @@
 ## v0.10.0 — 2024-03-30
 - review Add baseline convergence regression script for text, pom, and exit codes implementation notes in DEVLOG
 
+## v0.13.0 — 2026-06-08
+- summarize Strip [INFO] prefixes and annotation suffixes, reject empty dependency trees implementation...
+

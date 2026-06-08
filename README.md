@@ -4,15 +4,15 @@
 
 **Stack:** Groovy
 
-**Status:** v0.10.0 development checkpoint (2024-03-30)
+**Status:** v0.13.0 development checkpoint (2026-06-08)
 
 ## Recent checkpoints
-- v0.5.0 (2021-07-18): record Add --emit-pom dependencyManagement XML snippet output with escaping implementation notes in DEVLOG
-- v0.6.0 (2022-01-03): Add --emit-pom dependencyManagement XML snippet output with escaping
-- v0.7.0 (2022-01-12): summarize Add --strict CI gate, option validation, and exit code handling implementation notes in DEVLOG
 - v0.8.0 (2022-11-23): Add --strict CI gate, option validation, and exit code handling
 - v0.9.0 (2024-03-27): Add realistic conflicting and clean dependency tree fixtures
 - v0.10.0 (2024-03-30): review Add baseline convergence regression script for text, pom, and exit codes implementation notes in DEVLOG
+- v0.11.0 (2024-12-18): Add baseline convergence regression script for text, pom, and exit codes
+- v0.12.0 (2026-06-05): Add --json report mode with manual JSON string escaping
+- v0.13.0 (2026-06-08): summarize Strip [INFO] prefixes and annotation suffixes, reject empty dependency trees implementation...
 
 ## Next milestone
-- v0.11.0: Add baseline convergence regression script for text, pom, and exit codes
+- v0.14.0: Strip [INFO] prefixes and annotation suffixes, reject empty dependency trees
