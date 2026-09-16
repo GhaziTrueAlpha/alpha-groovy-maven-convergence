@@ -20,8 +20,15 @@ void usage(PrintStream out) {
     out.println 'exit codes: 0 ok, 1 conflicts with --strict, 2 usage or input error'
 }
 
+String cleanCoords(String raw) {
+    int idx = raw.indexOf(' (')
+    String s = idx >= 0 ? raw.substring(0, idx) : raw
+    return s.trim()
+}
+
 List<String> parseCoords(String raw) {
-    def parts = raw.trim().split(':') as List
+    def cleaned = cleanCoords(raw)
+    def parts = cleaned.split(':') as List
     if (parts.size() < 4) return null
     String group = parts[0].trim()
     String artifact = parts[1].trim()
@@ -37,6 +44,7 @@ List<String> parseCoords(String raw) {
         version = parts[3].trim()
     }
     if (!group || !artifact || !version) return null
+    if (group.contains(' ') || artifact.contains(' ') || version.contains(' ')) return null
     return [group, artifact, version, scope]
 }
 
@@ -46,7 +54,9 @@ List<Entry> parseTree(File file) {
     int order = 0
     file.eachLine { rawLine ->
         String line = rawLine.trim()
-        if (!line || !line.contains(':')) return
+        if (line.startsWith('[INFO]')) line = line.substring(6).trim()
+        if (!line || line.startsWith('---') || line.startsWith('BUILD ') || line.startsWith('[')) return
+        if (!line.contains(':')) return
         int prefixLen = 0
         while (prefixLen < line.length() && prefixChars.contains(line.substring(prefixLen, prefixLen + 1))) {
             prefixLen++
@@ -207,6 +217,11 @@ int run(String[] argv) {
         return 2
     }
     def entries = parseTree(file)
+    int dependencyCount = entries.count { it.depth > 0 }
+    if (dependencyCount == 0) {
+        System.err.println 'no dependency coordinates found in ' + files[0]
+        return 2
+    }
     def report = buildReport(entries)
     if (emitPom) {
         print renderPomSnippet(report)
