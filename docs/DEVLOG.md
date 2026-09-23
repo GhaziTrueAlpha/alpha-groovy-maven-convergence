@@ -15,3 +15,6 @@
 ## v0.13.0 — 2026-06-08
 - summarize Strip [INFO] prefixes and annotation suffixes, reject empty dependency trees implementation...
 
+## v0.15.0 — 2026-09-23
+- capture Add prefixed, noisy, and empty tree fixtures with expanded regression tests implementation notes...
+
