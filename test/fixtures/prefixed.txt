@@ -1,0 +1,3 @@
+[INFO] com.example:prefixed:jar:1.0.0
+[INFO] +- com.google.guava:guava:jar:32.0.0-jre:compile
+[INFO] \- com.google.guava:guava:jar:31.1-jre:compile

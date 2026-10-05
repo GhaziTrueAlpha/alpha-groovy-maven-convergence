@@ -1,0 +1,6 @@
+--- dependency:tree ---
+com.example:noisy:jar:1.0.0
++- org.slf4j:slf4j-api:jar:1.7.36:compile (optional)
+|  \- org.slf4j:slf4j-api:jar:2.0.7:compile (version managed from 1.7.36)
+this line has no coordinates
+   \- org.slf4j:slf4j-api:jar:2.0.7:runtime
