@@ -18,3 +18,6 @@
 ## v0.15.0 — 2026-09-23
 - capture Add prefixed, noisy, and empty tree fixtures with expanded regression tests implementation notes...
 
+## v0.17.0 — 2026-10-12
+- capture Track root-to-node ancestry trails for each conflicting dependency occurrence implementation notes...
+
