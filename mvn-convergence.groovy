@@ -8,6 +8,7 @@ class Entry {
     String scope
     int depth
     int order
+    List<String> via = []
     String key() { group + ':' + artifact }
 }
 
@@ -51,6 +52,7 @@ List<String> parseCoords(String raw) {
 List<Entry> parseTree(File file) {
     def prefixChars = ['|', '+', '-', String.valueOf((char) 92), ' '] as Set
     def entries = []
+    def ancestors = [:]
     int order = 0
     file.eachLine { rawLine ->
         String line = rawLine.trim()
@@ -66,7 +68,15 @@ List<Entry> parseTree(File file) {
         int depth = prefixLen.intdiv(3)
         def coords = parseCoords(rest)
         if (coords == null) return
-        entries << new Entry(group: coords[0], artifact: coords[1], version: coords[2], scope: coords[3], depth: depth, order: order++)
+        List<String> via = []
+        if (depth > 0 && ancestors.containsKey(depth - 1)) {
+            via = new ArrayList<String>(ancestors[depth - 1])
+        }
+        def e = new Entry(group: coords[0], artifact: coords[1], version: coords[2], scope: coords[3], depth: depth, order: order++, via: via)
+        entries << e
+        ancestors[depth] = new ArrayList<String>(via + [e.key() + ':' + e.version])
+        def deeper = ancestors.keySet().findAll { it > depth }
+        deeper.each { ancestors.remove(it) }
     }
     return entries
 }
@@ -88,7 +98,7 @@ Map buildReport(List<Entry> entries) {
         if (versions.size() > 1) {
             def sorted = list.sort(false) { a, b -> (a.depth <=> b.depth) ?: (a.order <=> b.order) }
             Entry winner = sorted.first()
-            def seen = sorted.collect { Entry e -> [version: e.version, depth: e.depth, scope: e.scope] }
+            def seen = sorted.collect { Entry e -> [version: e.version, depth: e.depth, scope: e.scope, via: e.via] }
             conflicts << [key: key, group: winner.group, artifact: winner.artifact, winner: winner.version, winnerDepth: winner.depth, versions: versions, seen: seen]
         }
     }
@@ -111,6 +121,7 @@ String renderText(Map report, String source) {
             sb << (idx == 0 ? '  winner ' : '  other  ')
             sb << row.version << ' depth=' << row.depth
             if (row.scope) sb << ' scope=' << row.scope
+            if (row.via != null && !row.via.isEmpty()) sb << ' via=' << row.via.join(' > ')
             sb << '\n'
         }
     }
@@ -174,7 +185,13 @@ String renderJson(Map report, String source) {
             sb << '{'
             sb << q('version') << ':' << q((String) row.version) << ','
             sb << q('depth') << ':' << row.depth << ','
-            sb << q('scope') << ':' << q((String) row.scope)
+            sb << q('scope') << ':' << q((String) row.scope) << ','
+            sb << q('via') << ':['
+            row.via.eachWithIndex { v, int vidx ->
+                if (vidx > 0) sb << ','
+                sb << q((String) v)
+            }
+            sb << ']'
             sb << '}'
         }
         sb << ']'
