@@ -68,14 +68,18 @@ List<Entry> parseTree(File file) {
         int depth = prefixLen.intdiv(3)
         def coords = parseCoords(rest)
         if (coords == null) return
-        List<String> via = []
-        if (depth > 0 && ancestors.containsKey(depth - 1)) {
-            via = new ArrayList<String>(ancestors[depth - 1])
+        int safeDepth = depth
+        while (safeDepth > 0 && !ancestors.containsKey(safeDepth - 1)) {
+            safeDepth--
         }
-        def e = new Entry(group: coords[0], artifact: coords[1], version: coords[2], scope: coords[3], depth: depth, order: order++, via: via)
+        List<String> via = []
+        if (safeDepth > 0) {
+            via = new ArrayList<String>(ancestors[safeDepth - 1])
+        }
+        def e = new Entry(group: coords[0], artifact: coords[1], version: coords[2], scope: coords[3], depth: safeDepth, order: order++, via: via)
         entries << e
-        ancestors[depth] = new ArrayList<String>(via + [e.key() + ':' + e.version])
-        def deeper = ancestors.keySet().findAll { it > depth }
+        ancestors[safeDepth] = new ArrayList<String>(via + [e.key() + ':' + e.version])
+        def deeper = ancestors.keySet().findAll { it > safeDepth }
         deeper.each { ancestors.remove(it) }
     }
     return entries
